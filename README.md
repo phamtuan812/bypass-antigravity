@@ -1,5 +1,11 @@
 # bypass-antigravity
 
+<p>
+  <a href="https://t.me/pvtashare" target="_blank">
+    <img src="https://img.shields.io/badge/Tham_gia_Group_Telegram-t.me%2Fpvtashare-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Group" />
+  </a>
+</p>
+
 Bộ công cụ portable cho Windows kết hợp **Lifecycle Filter Hook (`filter_bypass.py`)**, **Local Gate Patcher & Account/Quota Manager (`manager.py` từ `QNIX-Dev/eligibility-antigravity-patcher`)**, và quy tắc đa model (`GEMINI.md`) — điều khiển tập trung qua một file [antigravity_mode.bat](antigravity_mode.bat) tự dò đường dẫn trên mọi máy Windows.
 
 > [!CAUTION]
