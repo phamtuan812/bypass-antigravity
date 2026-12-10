@@ -1,0 +1,9 @@
+txt.txt
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.agybak
+*.old.*
+.DS_Store
+Thumbs.db
