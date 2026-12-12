@@ -27,7 +27,7 @@ Hoạt động hoàn toàn cục bộ thông qua lifecycle hook **`Stop`** của
 ### Trình cài đặt Portable (Windows & macOS)
 - **Windows (`antigravity_mode.bat`):** tự quét `python`, `python3` (loại bỏ stub `WindowsApps`), `py -3`, `%LOCALAPPDATA%\Programs\Python\Python3*`, `%ProgramFiles%\Python3*`, `scoop`; cập nhật `hooks.json` sang đường dẫn tuyệt đối nếu máy chưa thêm `python` vào `PATH`.
 - **MacBook (`antigravity_mode.command` / `antigravity_mode.sh`):** tự quét `python3`, Homebrew (`/opt/homebrew/bin/python3` trên Apple Silicon, `/usr/local/bin/python3` trên Intel), Python.org Framework, `pyenv` và `/usr/bin/python3`; ghi sẵn đường dẫn `python3` tuyệt đối vào `hooks.json` để Antigravity mở từ Dock/Spotlight vẫn chạy được hook mà không phụ thuộc `PATH` của shell.
-- **Tự cấu hình `.gemini`:** copy plugin vào `~/.gemini/config/plugins/antigravity-filter-bypass/` (`%USERPROFILE%\.gemini\...` trên Windows) và bật `"antigravity-filter-bypass": {"enabled": true}` trong `config/config.json` mà không ghi đè các plugin hay thiết lập sẵn có.
+- **Tự cấu hình `.gemini`:** copy plugin vào `~/.gemini/config/plugins/antigravity-filter-bypass/` (`%USERPROFILE%\.gemini\...` trên Windows), gắn `plugin/GEMINI.md` vào `~/.gemini/GEMINI.md` (sao lưu bản cũ sang `GEMINI.md.bak` nếu khác nội dung), và bật `"antigravity-filter-bypass": {"enabled": true}` trong `config/config.json` mà không ghi đè các plugin hay thiết lập sẵn có.
 
 ---
 
@@ -77,6 +77,7 @@ bypass-antigravity/
 │   └── donate-qr.jpg
 ├── plugin/
 │   ├── filter_bypass.py
+│   ├── GEMINI.md
 │   ├── hooks.json
 │   ├── plugin.json
 │   ├── test_filter_bypass.py

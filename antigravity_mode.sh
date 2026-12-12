@@ -3,9 +3,11 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_PLUGIN="${SCRIPT_DIR}/plugin"
+SRC_GEMINI="${SRC_PLUGIN}/GEMINI.md"
 FILTER_PY="${SRC_PLUGIN}/filter_bypass.py"
 TEST_PY="${SRC_PLUGIN}/test_filter_bypass.py"
 DST_PLUGIN="${HOME}/.gemini/config/plugins/antigravity-filter-bypass"
+DST_GEMINI="${HOME}/.gemini/GEMINI.md"
 CONFIG_JSON="${HOME}/.gemini/config/config.json"
 
 if [[ ! -f "${FILTER_PY}" ]]; then
@@ -83,6 +85,25 @@ install_hook() {
     fi
     chmod +x "${DST_PLUGIN}/filter_bypass.py" 2>/dev/null || true
 
+    if [[ -f "${SRC_GEMINI}" ]]; then
+        AGY_SG="${SRC_GEMINI}" AGY_DG="${DST_GEMINI}" "${PYTHON_EXE}" - <<'PY'
+import hashlib
+import os
+import pathlib
+import shutil
+
+s = pathlib.Path(os.environ["AGY_SG"])
+d = pathlib.Path(os.environ["AGY_DG"])
+d.parent.mkdir(parents=True, exist_ok=True)
+same = d.is_file() and hashlib.sha256(s.read_bytes()).digest() == hashlib.sha256(d.read_bytes()).digest()
+if d.is_file() and not same:
+    shutil.copy2(d, d.with_suffix(".md.bak"))
+if not same:
+    shutil.copy2(s, d)
+print("[ok] GEMINI.md da khop" if same else "[ok] Da gan GEMINI.md vao .gemini")
+PY
+    fi
+
     AGY_CFG="${CONFIG_JSON}" AGY_DST="${DST_PLUGIN}" AGY_PY="${PYTHON_EXE}" "${PYTHON_EXE}" - <<'PY'
 import json
 import os
@@ -156,6 +177,11 @@ show_status() {
         echo "  hooks : [ok] hooks.json san sang"
     else
         echo "  hooks : [--] thieu hooks.json"
+    fi
+    if [[ -f "${DST_GEMINI}" ]]; then
+        echo "  rules : [ok] da gan \"${DST_GEMINI}\""
+    else
+        echo "  rules : [--] chua co GEMINI.md trong .gemini"
     fi
     AGY_CFG="${CONFIG_JSON}" "${PYTHON_EXE}" - <<'PY'
 import json

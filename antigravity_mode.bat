@@ -6,9 +6,11 @@ set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 
 set "SRC_PLUGIN=%SCRIPT_DIR%\plugin"
+set "SRC_GEMINI=%SRC_PLUGIN%\GEMINI.md"
 set "FILTER_PY=%SRC_PLUGIN%\filter_bypass.py"
 set "TEST_PY=%SRC_PLUGIN%\test_filter_bypass.py"
 set "DST_PLUGIN=%USERPROFILE%\.gemini\config\plugins\antigravity-filter-bypass"
+set "DST_GEMINI=%USERPROFILE%\.gemini\GEMINI.md"
 set "CONFIG_JSON=%USERPROFILE%\.gemini\config\config.json"
 
 if not exist "%FILTER_PY%" (
@@ -139,6 +141,11 @@ if errorlevel 1 (
     echo [!!] Copy plugin that bai.
     exit /b 1
 )
+if exist "%SRC_GEMINI%" (
+    set "AGY_SG=%SRC_GEMINI%"
+    set "AGY_DG=%DST_GEMINI%"
+    "%PYTHON_EXE%" -c "import hashlib, os, pathlib, shutil; s = pathlib.Path(os.environ['AGY_SG']); d = pathlib.Path(os.environ['AGY_DG']); d.parent.mkdir(parents=True, exist_ok=True); same = d.is_file() and hashlib.sha256(s.read_bytes()).digest() == hashlib.sha256(d.read_bytes()).digest(); (shutil.copy2(d, d.with_suffix('.md.bak')) if d.is_file() and not same else None); (shutil.copy2(s, d) if not same else None); print('[ok] GEMINI.md da khop' if same else '[ok] Da gan GEMINI.md vao .gemini')"
+)
 set "AGY_CFG=%CONFIG_JSON%"
 set "AGY_DST=%DST_PLUGIN%"
 set "AGY_PY=%PYTHON_EXE%"
@@ -169,6 +176,11 @@ if exist "%DST_PLUGIN%\hooks.json" (
     echo   hooks : [ok] hooks.json san sang
 ) else (
     echo   hooks : [--] thieu hooks.json
+)
+if exist "%DST_GEMINI%" (
+    echo   rules : [ok] da gan "%DST_GEMINI%"
+) else (
+    echo   rules : [--] chua co GEMINI.md trong .gemini
 )
 set "AGY_CFG=%CONFIG_JSON%"
 "%PYTHON_EXE%" -c "import json, os, pathlib; p = pathlib.Path(os.environ['AGY_CFG']); raw = p.read_text(encoding='utf-8').strip() if p.is_file() else ''; d = json.loads(raw) if raw else {}; st = d.get('plugins', {}).get('antigravity-filter-bypass', {}).get('enabled'); print('  config:', '[ok] enabled=true' if st is True else ('[--] disabled' if st is False else '[--] chua dang ky'))"
