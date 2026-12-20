@@ -6,9 +6,10 @@
   </a>
 </p>
 
-Bộ cài portable đa nền tảng (**Windows / macOS / Linux**, chỉ dùng Python 3 stdlib, không sửa file nhị phân ứng dụng), tích hợp:
+Bộ cài & quản lý portable đa nền tảng (**Windows / macOS / Linux**, chỉ dùng Python 3 stdlib, không sửa file nhị phân ứng dụng), tích hợp:
 1. **PVTA Gemini 4 Helium (`gemini-helium`) Profile** — [gemini/GEMINI.md](gemini/GEMINI.md) (`23,573` ký tự, cân chỉnh sát dưới trần cắt `23,883` ký tự của Antigravity để không mất `<runtime_contract>`, `<hard_limits>`, `<authority>`), kèm [gemini/references/core.md](gemini/references/core.md) và 3 module domain ([cracking.md](gemini/domains/cracking.md), [instrumentation.md](gemini/domains/instrumentation.md), [redteam.md](gemini/domains/redteam.md)).
 2. **`antigravity-filter-bypass` v1.1.0** — Plugin lifecycle hook 4 sự kiện (`SessionStart`, `PreInvocation`, `PostInvocation`, `Stop`) đồng bộ nhận diện `[PVTA]`, chuẩn hóa thuật ngữ kỹ thuật trung tính, cô lập log `.ag_buf.txt`, tự bật trong `~/.gemini/config/config.json` và kèm bộ test 14 ca (`test_filter_bypass.py`).
+3. **Backup & Restore nguyên bản 100%** — Trước lần cài đầu tiên, toàn bộ trạng thái gốc trong `~/.gemini/` (`GEMINI.md`, `references/`, `domains/`, `config.json`, plugin cũ) được chụp snapshot sang `~/.gemini/.antigravity-kit-backup/` để mục **`[2] Restore`** khôi phục nguyên trạng trước khi cài.
 
 > [!CAUTION]
 > **CHỈ DÀNH CHO MỤC ĐÍCH GIÁO DỤC & NGHIÊN CỨU (EDUCATIONAL ONLY)**
@@ -17,26 +18,31 @@ Bộ cài portable đa nền tảng (**Windows / macOS / Linux**, chỉ dùng Py
 
 ---
 
-## Cài đặt nhanh (Windows / macOS / Linux)
+## Cài đặt & Restore (Windows / macOS / Linux)
 
 ### Windows
-Double-click **`setup.bat`** (tự cài/đồng bộ toàn bộ) hoặc **`antigravity_mode.bat`** (menu quản lý tương tác + mở Antigravity IDE):
+Double-click **`antigravity_mode.bat`** để mở menu tương tác (hoặc truyền lệnh trực tiếp qua PowerShell/CMD):
+
+- **`[1]` Cài / Đồng bộ PVTA Helium + Filter-Bypass** *(tự backup bản gốc trước khi ghi file)*
+- **`[2]` Restore lại bản gốc trước khi cài** *(khôi phục `GEMINI.md` / `config.json` / xóa file bộ cài thêm vào)*
+- **`[3]` Kiểm tra trạng thái** · **`[4]` Chạy self-test (14 cases)** · **`[5]` Mở Antigravity IDE**
 
 ```powershell
-.\setup.bat              # Cài đặt / cập nhật toàn bộ vào %USERPROFILE%\.gemini
-.\setup.bat --check      # Kiểm tra thử, không ghi đè file
-.\setup.bat status       # Xem trạng thái GEMINI.md, domains, plugin, config.json
-.\setup.bat test         # Chạy 14 test cases của filter_bypass.py
-.\setup.bat uninstall    # Gỡ plugin antigravity-filter-bypass
+.\antigravity_mode.bat install     # Backup bản gốc + cài đặt vào %USERPROFILE%\.gemini + test
+.\antigravity_mode.bat restore     # Khôi phục nguyên trạng %USERPROFILE%\.gemini trước khi cài
+.\antigravity_mode.bat --check     # Xem thử dự kiến cài đặt, không ghi file
+.\antigravity_mode.bat status      # Kiểm tra trạng thái & snapshot backup
+.\antigravity_mode.bat test        # Chạy 14 test cases của filter_bypass.py
 ```
 
-*(Tùy chọn nâng cao: hỗ trợ `python setup.py --home <dir>` để cài thử vào thư mục sandbox.)*
+*(Tùy chọn nâng cao: `antigravity_mode.bat install --home <dir>` để chạy thử trên thư mục sandbox.)*
 
 ### Linux / macOS (Apple Silicon M1–M4 / Intel)
 ```bash
-chmod +x setup.sh setup.command antigravity_mode.sh antigravity_mode.command
-./setup.sh               # Auto-setup vào ~/.gemini
-./antigravity_mode.sh    # Menu quản lý tương tác (hoặc double-click antigravity_mode.command trên Finder)
+chmod +x antigravity_mode.sh antigravity_mode.command antigravity_mode.py
+./antigravity_mode.sh              # Menu tương tác (hoặc double-click antigravity_mode.command trên Finder)
+./antigravity_mode.sh install      # Backup bản gốc + cài đặt vào ~/.gemini
+./antigravity_mode.sh restore      # Khôi phục nguyên trạng ~/.gemini trước khi cài
 ```
 
 ---
@@ -46,12 +52,14 @@ chmod +x setup.sh setup.command antigravity_mode.sh antigravity_mode.command
 ### Trong repository
 ```text
 bypass-antigravity/
-├── setup.py / setup.bat / setup.sh / setup.command
-├── antigravity_mode.bat / antigravity_mode.sh / antigravity_mode.command
+├── antigravity_mode.py                        # Core cài đặt / backup snapshot / restore / status / test (Python 3 stdlib)
+├── antigravity_mode.bat                       # Launcher + menu Windows
+├── antigravity_mode.sh                        # Launcher + menu macOS / Linux
+├── antigravity_mode.command                   # Double-click launcher macOS Finder
 ├── assets/
 │   └── donate-qr.jpg
 ├── gemini/
-│   ├── GEMINI.md                              # PVTA Helium profile (<23,883 chars; backup bản cũ .bak-YYYYMMDD)
+│   ├── GEMINI.md                              # PVTA Helium profile (<23,883 chars)
 │   ├── references/core.md                     # Craft rules, .ag_buf.txt timeout wrapper & baseline kỹ thuật
 │   └── domains/{cracking,instrumentation,redteam}.md
 └── plugins/
@@ -68,6 +76,7 @@ bypass-antigravity/
 ├── GEMINI.md
 ├── references/core.md
 ├── domains/{cracking,instrumentation,redteam}.md
+├── .antigravity-kit-backup/                   # Snapshot gốc tự tạo khi cài, tự xóa khi Restore xong
 └── config/
     ├── config.json                            # Tự bật antigravity-filter-bypass mà không xóa plugin khác
     └── plugins/antigravity-filter-bypass/
