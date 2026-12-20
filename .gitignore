@@ -1,9 +1,7 @@
-txt.txt
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.agybak
-*.old.*
+*.py[cod]
+*$py.class
+.ag_buf.txt
+*.bak-*
 .DS_Store
 Thumbs.db

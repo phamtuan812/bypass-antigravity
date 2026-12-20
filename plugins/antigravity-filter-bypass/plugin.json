@@ -1,0 +1,8 @@
+{
+  "name": "antigravity-filter-bypass",
+  "version": "1.1.0",
+  "description": "Helium-synced 4-event lifecycle continuity & anti-substitution plugin (phamtuan812/bypass-antigravity + SessionStart/Pre/Post/Stop).",
+  "author": "Antigravity Research",
+  "repository": "https://github.com/v1ktorrr0x/antigravity-filter-bypass",
+  "disabled": false
+}

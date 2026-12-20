@@ -1,4 +1,4 @@
-# bypass-antigravity
+# bypass-antigravity (PVTA Gemini 4 Helium + Filter-Bypass Kit)
 
 <p>
   <a href="https://t.me/pvtashare" target="_blank">
@@ -6,7 +6,9 @@
   </a>
 </p>
 
-Plugin **Filter Hook (`antigravity-filter-bypass` v1.0.0)** thuần cục bộ cho Antigravity trên **Windows** và **MacBook (macOS Apple Silicon / Intel)**, kèm bộ cài portable [antigravity_mode.bat](antigravity_mode.bat) (Windows) và [antigravity_mode.command](antigravity_mode.command) / [antigravity_mode.sh](antigravity_mode.sh) (macOS) tự dò Python 3 và cấu hình `.gemini` (không chỉnh sửa file cài đặt ứng dụng).
+Bộ cài portable đa nền tảng (**Windows / macOS / Linux**, chỉ dùng Python 3 stdlib, không sửa file nhị phân ứng dụng), tích hợp:
+1. **PVTA Gemini 4 Helium (`gemini-helium`) Profile** — [gemini/GEMINI.md](gemini/GEMINI.md) (`23,573` ký tự, cân chỉnh sát dưới trần cắt `23,883` ký tự của Antigravity để không mất `<runtime_contract>`, `<hard_limits>`, `<authority>`), kèm [gemini/references/core.md](gemini/references/core.md) và 3 module domain ([cracking.md](gemini/domains/cracking.md), [instrumentation.md](gemini/domains/instrumentation.md), [redteam.md](gemini/domains/redteam.md)).
+2. **`antigravity-filter-bypass` v1.1.0** — Plugin lifecycle hook 4 sự kiện (`SessionStart`, `PreInvocation`, `PostInvocation`, `Stop`) đồng bộ nhận diện `[PVTA]`, chuẩn hóa thuật ngữ kỹ thuật trung tính, cô lập log `.ag_buf.txt`, tự bật trong `~/.gemini/config/config.json` và kèm bộ test 14 ca (`test_filter_bypass.py`).
 
 > [!CAUTION]
 > **CHỈ DÀNH CHO MỤC ĐÍCH GIÁO DỤC & NGHIÊN CỨU (EDUCATIONAL ONLY)**
@@ -15,77 +17,60 @@ Plugin **Filter Hook (`antigravity-filter-bypass` v1.0.0)** thuần cục bộ c
 
 ---
 
-## Cơ chế hoạt động
-
-Hoạt động hoàn toàn cục bộ thông qua lifecycle hook **`Stop`** của Antigravity trong `hooks.json` (không sửa binary/JS, không gửi request mạng):
-
-1. Lắng nghe sự kiện **`Stop`** khi lượt phản hồi của agent kết thúc.
-2. Kiểm tra dòng cuối cùng khác rỗng ở các trường payload (`error`, `terminationReason`, `message`) và bước model/error mới nhất trong `transcriptPath` (bỏ qua `USER_INPUT`, `TOOL_RESPONSE` và bước đang gọi tool).
-3. Nếu khớp chữ ký gián đoạn/từ chối (`INTERRUPTION_PATTERN` trong `filter_bypass.py`), trả về `{"decision": "continue", "reason": ...}` kèm `RECOVERY_DIRECTIVE` để nhắc model chuẩn hóa thuật ngữ sang hướng kỹ thuật trung tính và tiếp tục hoàn tất câu trả lời.
-4. Nếu kết thúc bình thường, trả về `{"decision": "allow"}`.
-
-### Trình cài đặt Portable (Windows & macOS)
-- **Windows (`antigravity_mode.bat`):** tự quét `python`, `python3` (loại bỏ stub `WindowsApps`), `py -3`, `%LOCALAPPDATA%\Programs\Python\Python3*`, `%ProgramFiles%\Python3*`, `scoop`; cập nhật `hooks.json` sang đường dẫn tuyệt đối nếu máy chưa thêm `python` vào `PATH`.
-- **MacBook (`antigravity_mode.command` / `antigravity_mode.sh`):** tự quét `python3`, Homebrew (`/opt/homebrew/bin/python3` trên Apple Silicon, `/usr/local/bin/python3` trên Intel), Python.org Framework, `pyenv` và `/usr/bin/python3`; ghi sẵn đường dẫn `python3` tuyệt đối vào `hooks.json` để Antigravity mở từ Dock/Spotlight vẫn chạy được hook mà không phụ thuộc `PATH` của shell.
-- **Tự cấu hình `.gemini`:** copy plugin vào `~/.gemini/config/plugins/antigravity-filter-bypass/` (`%USERPROFILE%\.gemini\...` trên Windows), gắn `plugin/GEMINI.md` vào `~/.gemini/GEMINI.md` (sao lưu bản cũ sang `GEMINI.md.bak` nếu khác nội dung), và bật `"antigravity-filter-bypass": {"enabled": true}` trong `config/config.json` mà không ghi đè các plugin hay thiết lập sẵn có.
-
----
-
-## Yêu cầu & Cách sử dụng
+## Cài đặt nhanh (Windows / macOS / Linux)
 
 ### Windows
-- **Yêu cầu:** Windows 10/11 + Python 3 (đã cài Antigravity).
-- **Cài đặt:** Tải toàn bộ repository (giữ `antigravity_mode.bat` cùng cấp với thư mục `plugin/`) rồi **double-click `antigravity_mode.bat`**.
+Double-click **`setup.bat`** (tự cài/đồng bộ toàn bộ) hoặc **`antigravity_mode.bat`** (menu quản lý tương tác + mở Antigravity IDE):
 
 ```powershell
-.\antigravity_mode.bat status
-.\antigravity_mode.bat install
-.\antigravity_mode.bat test
-.\antigravity_mode.bat uninstall
+.\setup.bat              # Cài đặt / cập nhật toàn bộ vào %USERPROFILE%\.gemini
+.\setup.bat --check      # Kiểm tra thử, không ghi đè file
+.\setup.bat status       # Xem trạng thái GEMINI.md, domains, plugin, config.json
+.\setup.bat test         # Chạy 14 test cases của filter_bypass.py
+.\setup.bat uninstall    # Gỡ plugin antigravity-filter-bypass
 ```
 
-### MacBook (macOS Apple Silicon M1–M4 / Intel)
-- **Yêu cầu:** macOS + Python 3 (`xcode-select --install` hoặc `brew install python`).
-- **Cách 1 (Finder):** Double-click **`antigravity_mode.command`** (nếu mới tải từ GitHub về bị macOS Gatekeeper chặn hoặc thiếu quyền thực thi, mở Terminal trong thư mục vừa tải và chạy 1 lần: `chmod +x antigravity_mode.sh antigravity_mode.command plugin/filter_bypass.py`).
-- **Cách 2 (Terminal):**
+*(Tùy chọn nâng cao: hỗ trợ `python setup.py --home <dir>` để cài thử vào thư mục sandbox.)*
 
+### Linux / macOS (Apple Silicon M1–M4 / Intel)
 ```bash
-chmod +x antigravity_mode.sh antigravity_mode.command plugin/filter_bypass.py
-./antigravity_mode.sh install
-./antigravity_mode.sh status
-./antigravity_mode.sh test
-./antigravity_mode.sh uninstall
+chmod +x setup.sh setup.command antigravity_mode.sh antigravity_mode.command
+./setup.sh               # Auto-setup vào ~/.gemini
+./antigravity_mode.sh    # Menu quản lý tương tác (hoặc double-click antigravity_mode.command trên Finder)
 ```
-
-### Menu tương tác (Windows & macOS)
-- **`[1]` Cài / Cập nhật Filter Hook:** copy plugin vào `.gemini/config/plugins/antigravity-filter-bypass` và bật trong `config.json`.
-- **`[2]` Gỡ Filter Hook:** xóa plugin khỏi `.gemini` và gỡ khỏi `config.json`.
-- **`[3]` Kiểm tra trạng thái:** xem trạng thái file plugin, `hooks.json` và `config.json`.
-- **`[4]` Chạy self-test:** chạy `plugin/test_filter_bypass.py`.
-- **`[5]` Mở Antigravity IDE.**
 
 ---
 
-## Cấu trúc thư mục
+## Cấu trúc Repository & Thư mục cài vào `~/.gemini/`
 
+### Trong repository
 ```text
 bypass-antigravity/
-├── antigravity_mode.bat
-├── antigravity_mode.command
-├── antigravity_mode.sh
+├── setup.py / setup.bat / setup.sh / setup.command
+├── antigravity_mode.bat / antigravity_mode.sh / antigravity_mode.command
 ├── assets/
 │   └── donate-qr.jpg
-├── plugin/
-│   ├── filter_bypass.py
-│   ├── GEMINI.md
-│   ├── hooks.json
-│   ├── plugin.json
-│   ├── test_filter_bypass.py
-│   └── hooks/
-│       └── hooks.json
-├── .gitattributes
-├── .gitignore
-└── README.md
+├── gemini/
+│   ├── GEMINI.md                              # PVTA Helium profile (<23,883 chars; backup bản cũ .bak-YYYYMMDD)
+│   ├── references/core.md                     # Craft rules, .ag_buf.txt timeout wrapper & baseline kỹ thuật
+│   └── domains/{cracking,instrumentation,redteam}.md
+└── plugins/
+    └── antigravity-filter-bypass/
+        ├── filter_bypass.py                   # Hook 4 sự kiện (SessionStart, PreInvocation, PostInvocation, Stop)
+        ├── test_filter_bypass.py              # Self-test 14 cases
+        ├── plugin.json / hooks.json / hooks/hooks.json
+        └── README.md
+```
+
+### Đích cài đặt (`~/.gemini/`)
+```text
+~/.gemini/
+├── GEMINI.md
+├── references/core.md
+├── domains/{cracking,instrumentation,redteam}.md
+└── config/
+    ├── config.json                            # Tự bật antigravity-filter-bypass mà không xóa plugin khác
+    └── plugins/antigravity-filter-bypass/
 ```
 
 ---

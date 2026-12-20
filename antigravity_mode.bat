@@ -1,94 +1,42 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-chcp 65001 >nul
+chcp 65001 >nul 2>&1
 
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
+set "SETUP_PY=%SCRIPT_DIR%\setup.py"
+set "SETUP_BAT=%SCRIPT_DIR%\setup.bat"
 
-set "SRC_PLUGIN=%SCRIPT_DIR%\plugin"
-set "SRC_GEMINI=%SRC_PLUGIN%\GEMINI.md"
-set "FILTER_PY=%SRC_PLUGIN%\filter_bypass.py"
-set "TEST_PY=%SRC_PLUGIN%\test_filter_bypass.py"
-set "DST_PLUGIN=%USERPROFILE%\.gemini\config\plugins\antigravity-filter-bypass"
-set "DST_GEMINI=%USERPROFILE%\.gemini\GEMINI.md"
-set "CONFIG_JSON=%USERPROFILE%\.gemini\config\config.json"
-
-if not exist "%FILTER_PY%" (
-    echo [ERROR] Khong tim thay thu muc plugin tai: "%SRC_PLUGIN%"
-    echo         Hay copy day du file bat va thu muc "plugin" cung nhau.
-    pause
-    exit /b 1
-)
-
-call :find_python
-if not defined PYTHON_EXE (
-    echo [ERROR] Khong tim thay Python 3 tren may nay.
-    echo         Cai Python 3 ^(python.org^) va tick "Add Python to PATH" roi chay lai.
+if not exist "%SETUP_PY%" (
+    echo [ERROR] Khong tim thay setup.py tai "%SCRIPT_DIR%"
     pause
     exit /b 1
 )
 
 call :find_ide
 
-set "ARG=%~1"
-set "DETACHED=0"
-if /i "%~2"=="--detached" set "DETACHED=1"
-if /i "%~1"=="--detached" (
-    set "ARG="
-    set "DETACHED=1"
-)
-
-if "%DETACHED%"=="0" if "%ARG%"=="" (
-    if defined VSCODE_PID (
-        call :relaunch_detached
-        exit /b 0
-    )
-    if /i "%TERM_PROGRAM%"=="vscode" (
-        call :relaunch_detached
-        exit /b 0
-    )
-)
-
-if /i "%ARG%"=="install" (
-    call :install_hook
-    exit /b %ERRORLEVEL%
-)
-if /i "%ARG%"=="hook" (
-    call :install_hook
-    exit /b %ERRORLEVEL%
-)
-if /i "%ARG%"=="uninstall" (
-    call :uninstall_hook
-    exit /b %ERRORLEVEL%
-)
-if /i "%ARG%"=="status" (
-    call :show_status
-    exit /b %ERRORLEVEL%
-)
-if /i "%ARG%"=="test" (
-    call :run_tests
+if NOT "%~1"=="" (
+    call "%SETUP_BAT%" %*
     exit /b %ERRORLEVEL%
 )
 
 :menu
 cls
 echo ====================================================================
-echo   ANTIGRAVITY FILTER HOOK INSTALLER (Filter-Only / Khong Patch)
+echo   ANTIGRAVITY PVTA HELIUM + BYPASS MANAGER (Windows)
 echo ====================================================================
-echo   Python : %PYTHON_EXE%
 if defined IDE_EXE (
     echo   IDE    : %IDE_EXE%
 ) else (
     echo   IDE    : [Chua tim thay tu dong]
 )
 echo --------------------------------------------------------------------
-call :show_status
-echo.
+call "%SETUP_BAT%" status
 echo --------------------------------------------------------------------
-echo   [1] Cai / Cap nhat Filter Hook (antigravity-filter-bypass)
-echo   [2] Go Filter Hook khoi .gemini
+echo   [1] Cai / Dong bo PVTA Helium (GEMINI.md + domains + Filter-Bypass)
+echo   [2] Go Filter-Bypass khoi .gemini
 echo   [3] Kiem tra trang thai (Status)
-echo   [4] Chay self-test (test_filter_bypass.py)
+echo   [4] Chay self-test (14 cases)
 echo   [5] Mo Antigravity IDE
 echo   [0] Thoat
 echo --------------------------------------------------------------------
@@ -98,132 +46,45 @@ set /p "CHOICE=Chon che do [0-5]: "
 
 if "%CHOICE%"=="1" (
     echo.
-    call :install_hook
+    call "%SETUP_BAT%" install
     echo.
-    echo [OK] Khoi dong lai Antigravity IDE de ap dung hook neu dang mo.
+    echo [OK] Khoi dong lai Antigravity IDE de ap dung thay doi neu dang mo.
     pause
     goto :menu
 )
 if "%CHOICE%"=="2" (
     echo.
-    call :uninstall_hook
+    call "%SETUP_BAT%" uninstall
     echo.
     pause
     goto :menu
 )
 if "%CHOICE%"=="3" (
     echo.
-    call :show_status
+    call "%SETUP_BAT%" status
     echo.
     pause
     goto :menu
 )
 if "%CHOICE%"=="4" (
     echo.
-    call :run_tests
+    call "%SETUP_BAT%" test
     echo.
     pause
     goto :menu
 )
 if "%CHOICE%"=="5" (
-    call :start_ide
+    if defined IDE_EXE (
+        echo [..] Dang khoi dong: "%IDE_EXE%"
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath $env:IDE_EXE"
+    ) else (
+        echo [!!] Khong tim thay Antigravity IDE tren may nay. Hay mo thu cong.
+    )
     timeout /t 2 >nul
     goto :menu
 )
 if "%CHOICE%"=="0" exit /b 0
 goto :menu
-
-:install_hook
-echo [..] Dang cai Filter Hook vao "%DST_PLUGIN%"...
-if not exist "%DST_PLUGIN%" mkdir "%DST_PLUGIN%"
-xcopy "%SRC_PLUGIN%\*" "%DST_PLUGIN%\" /E /I /Y /Q >nul
-if errorlevel 1 (
-    echo [!!] Copy plugin that bai.
-    exit /b 1
-)
-if exist "%SRC_GEMINI%" (
-    set "AGY_SG=%SRC_GEMINI%"
-    set "AGY_DG=%DST_GEMINI%"
-    "%PYTHON_EXE%" -c "import hashlib, os, pathlib, shutil; s = pathlib.Path(os.environ['AGY_SG']); d = pathlib.Path(os.environ['AGY_DG']); d.parent.mkdir(parents=True, exist_ok=True); same = d.is_file() and hashlib.sha256(s.read_bytes()).digest() == hashlib.sha256(d.read_bytes()).digest(); (shutil.copy2(d, d.with_suffix('.md.bak')) if d.is_file() and not same else None); (shutil.copy2(s, d) if not same else None); print('[ok] GEMINI.md da khop' if same else '[ok] Da gan GEMINI.md vao .gemini')"
-)
-set "AGY_CFG=%CONFIG_JSON%"
-set "AGY_DST=%DST_PLUGIN%"
-set "AGY_PY=%PYTHON_EXE%"
-"%PYTHON_EXE%" -c "import json, os, pathlib, shutil; p = pathlib.Path(os.environ['AGY_CFG']); raw = p.read_text(encoding='utf-8').strip() if p.is_file() else ''; data = json.loads(raw) if raw else {}; data.setdefault('plugins', {})['antigravity-filter-bypass'] = {'enabled': True}; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'); w = shutil.which('python'); need_abs = (not w) or ('WindowsApps' in w); py_exe = os.environ['AGY_PY']; repl = (chr(34) + py_exe + chr(34) + ' .\\\\filter_bypass.py') if need_abs else 'python .\\\\filter_bypass.py'; [hp.write_text(json.dumps(json.loads(hp.read_text(encoding='utf-8')), indent=2).replace('python .\\\\\\\\filter_bypass.py', repl.replace(chr(92), chr(92)*2).replace(chr(34), chr(92)+chr(34))) + '\n', encoding='utf-8') for hp in (pathlib.Path(os.environ['AGY_DST']) / 'hooks.json', pathlib.Path(os.environ['AGY_DST']) / 'hooks' / 'hooks.json') if need_abs and hp.is_file()]"
-if errorlevel 1 (
-    echo [!!] Khong cap nhat duoc "%CONFIG_JSON%".
-    exit /b 1
-)
-echo [OK] Filter Hook da duoc cai va bat trong config.json.
-exit /b 0
-
-:uninstall_hook
-echo [..] Dang go Filter Hook khoi "%DST_PLUGIN%"...
-if exist "%DST_PLUGIN%" rmdir /s /q "%DST_PLUGIN%"
-set "AGY_CFG=%CONFIG_JSON%"
-"%PYTHON_EXE%" -c "import json, os, pathlib; p = pathlib.Path(os.environ['AGY_CFG']); raw = p.read_text(encoding='utf-8').strip() if p.is_file() else ''; data = json.loads(raw) if raw else {}; plugins = data.get('plugins'); isinstance(plugins, dict) and plugins.pop('antigravity-filter-bypass', None); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')"
-echo [OK] Da go Filter Hook va xoa khoi config.json.
-exit /b 0
-
-:show_status
-echo === Filter Hook Plugin ===
-if exist "%DST_PLUGIN%\filter_bypass.py" (
-    echo   files : [ok] da cai tai "%DST_PLUGIN%"
-) else (
-    echo   files : [--] chua cai
-)
-if exist "%DST_PLUGIN%\hooks.json" (
-    echo   hooks : [ok] hooks.json san sang
-) else (
-    echo   hooks : [--] thieu hooks.json
-)
-if exist "%DST_GEMINI%" (
-    echo   rules : [ok] da gan "%DST_GEMINI%"
-) else (
-    echo   rules : [--] chua co GEMINI.md trong .gemini
-)
-set "AGY_CFG=%CONFIG_JSON%"
-"%PYTHON_EXE%" -c "import json, os, pathlib; p = pathlib.Path(os.environ['AGY_CFG']); raw = p.read_text(encoding='utf-8').strip() if p.is_file() else ''; d = json.loads(raw) if raw else {}; st = d.get('plugins', {}).get('antigravity-filter-bypass', {}).get('enabled'); print('  config:', '[ok] enabled=true' if st is True else ('[--] disabled' if st is False else '[--] chua dang ky'))"
-exit /b 0
-
-:run_tests
-if exist "%TEST_PY%" (
-    "%PYTHON_EXE%" "%TEST_PY%"
-    exit /b %ERRORLEVEL%
-) else (
-    echo [!!] Khong tim thay "%TEST_PY%"
-    exit /b 1
-)
-
-:start_ide
-call :find_ide
-if defined IDE_EXE (
-    echo [..] Dang khoi dong: "%IDE_EXE%"
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath $env:IDE_EXE"
-) else (
-    echo [!!] Khong tim thay Antigravity IDE tren may nay. Hay mo thu cong.
-)
-exit /b 0
-
-:find_python
-set "PYTHON_EXE="
-for /f "delims=" %%I in ('powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-    "$cands = @();" ^
-    "$cands += (Get-Command python -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*\WindowsApps\*' } | Select-Object -ExpandProperty Source);" ^
-    "$cands += (Get-Command python3 -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*\WindowsApps\*' } | Select-Object -ExpandProperty Source);" ^
-    "$pyLauncher = Get-Command py -ErrorAction SilentlyContinue;" ^
-    "if ($pyLauncher) { try { $p = & py -3 -c 'import sys; print(sys.executable)' 2>$null; if ($p) { $cands += $p.Trim() } } catch {} };" ^
-    "$cands += Get-ChildItem \"$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe\" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -ExpandProperty FullName;" ^
-    "$cands += Get-ChildItem \"$env:ProgramFiles\Python3*\python.exe\" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -ExpandProperty FullName;" ^
-    "if (Test-Path \"$env:USERPROFILE\scoop\apps\python\current\python.exe\") { $cands += \"$env:USERPROFILE\scoop\apps\python\current\python.exe\" };" ^
-    "foreach ($c in ($cands | Select-Object -Unique)) {" ^
-    "  if ($c -and (Test-Path $c)) {" ^
-    "    try { $v = & $c -c 'import sys; print(sys.version_info[0])' 2>$null; if ($v -eq '3') { Write-Output $c; break } } catch {}" ^
-    "  }" ^
-    "}"') do (
-    if not defined PYTHON_EXE set "PYTHON_EXE=%%I"
-)
-exit /b 0
 
 :find_ide
 set "IDE_EXE="
@@ -237,8 +98,4 @@ for %%P in (
 ) do (
     if not defined IDE_EXE if exist "%%~P" set "IDE_EXE=%%~P"
 )
-exit /b 0
-
-:relaunch_detached
-start "Antigravity Filter Hook" cmd /c ""%~f0" --detached"
 exit /b 0
